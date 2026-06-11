@@ -1,0 +1,686 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Tambo · Explorador de temas</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible+Next:wght@400;500;600;700;800&family=Atkinson+Hyperlegible+Mono:wght@400;600&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+<style>
+  :root {
+    --chrome-bg: #15171c;
+    --chrome-surface: #1e2128;
+    --chrome-border: #2c303a;
+    --chrome-text: #e8e9ec;
+    --chrome-muted: #9aa0ab;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: var(--chrome-bg);
+    color: var(--chrome-text);
+    font-family: Inter, system-ui, sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+  svg { display: block; }
+
+  /* ---------- page chrome ---------- */
+  .topbar {
+    position: sticky; top: 0; z-index: 30;
+    display: flex; align-items: center; gap: 16px; flex-wrap: wrap;
+    padding: 14px 24px;
+    background: color-mix(in srgb, var(--chrome-bg) 88%, transparent);
+    backdrop-filter: blur(8px);
+    border-bottom: 1px solid var(--chrome-border);
+  }
+  .wordmark { display: flex; align-items: center; gap: 9px; font-family: "Atkinson Hyperlegible Next", sans-serif; font-weight: 800; font-size: 22px; letter-spacing: -0.5px; }
+  .wordmark svg { color: #f2b705; }
+  .topbar .sub { color: var(--chrome-muted); font-size: 13px; flex: 1; min-width: 200px; }
+  .sun-btn {
+    border: 1px solid var(--chrome-border); background: var(--chrome-surface); color: var(--chrome-text);
+    font: 600 13px Inter, sans-serif; padding: 9px 14px; border-radius: 99px; cursor: pointer; transition: all .15s;
+  }
+  .sun-btn:hover { border-color: #f2b705; }
+  .sun-btn.on { background: #f2b705; border-color: #f2b705; color: #1f1a05; }
+
+  .chips {
+    display: flex; gap: 8px; overflow-x: auto; padding: 14px 24px 4px;
+    scrollbar-width: thin;
+  }
+  .chip {
+    display: flex; align-items: center; gap: 8px; flex: 0 0 auto;
+    border: 1.5px solid var(--chrome-border); background: var(--chrome-surface); color: var(--chrome-text);
+    font: 600 13px Inter, sans-serif; padding: 8px 14px 8px 10px; border-radius: 99px; cursor: pointer; transition: all .15s;
+  }
+  .chip:hover { border-color: var(--chrome-muted); }
+  .chip.active { border-color: #fff; background: #2a2e37; }
+  .chip .dots { display: flex; }
+  .chip .dots i { width: 14px; height: 14px; border-radius: 50%; border: 1.5px solid rgba(255,255,255,.25); margin-left: -5px; }
+  .chip .dots i:first-child { margin-left: 0; }
+
+  .theme-info { padding: 14px 24px 0; max-width: 1280px; }
+  .theme-info h2 { font-family: "Atkinson Hyperlegible Next", sans-serif; font-size: 26px; font-weight: 800; }
+  .theme-info .tagline { color: var(--chrome-muted); font-size: 14.5px; margin-top: 3px; font-style: italic; }
+  .theme-info .notes { margin-top: 7px; font-size: 12.5px; color: var(--chrome-muted); }
+  .theme-info .notes b { color: var(--chrome-text); font-weight: 600; }
+
+  .hint { padding: 8px 24px 0; font-size: 12px; color: var(--chrome-muted); }
+  kbd { background: var(--chrome-surface); border: 1px solid var(--chrome-border); border-radius: 4px; padding: 1px 6px; font: 600 11px Inter, sans-serif; }
+
+  /* ---------- stage ---------- */
+  .stage {
+    display: flex; gap: 28px; flex-wrap: wrap; align-items: flex-start;
+    padding: 22px 24px 8px; max-width: 1280px;
+    transition: filter .35s;
+  }
+  body.sun .stage, body.sun .mini-mock { filter: brightness(1.42) contrast(.55) saturate(.78); }
+  .device-label { text-align: center; font-size: 12px; color: var(--chrome-muted); margin-top: 10px; }
+
+  .phone {
+    width: 340px; flex: 0 0 auto;
+    background: var(--bg); color: var(--text);
+    border-radius: 34px; border: 7px solid #000; box-shadow: 0 18px 50px rgba(0,0,0,.5);
+    overflow: hidden;
+    font-family: "Atkinson Hyperlegible Next", system-ui, sans-serif;
+  }
+  .statusbar { display: flex; justify-content: space-between; padding: 8px 18px 4px; font-size: 11.5px; font-weight: 600; background: var(--hero-bg); color: var(--hero-fg); opacity: .96; }
+  .appbar {
+    display: flex; align-items: center; gap: 10px; padding: 10px 16px 14px;
+    background: var(--hero-bg); color: var(--hero-fg);
+  }
+  .appbar .logo { font-weight: 800; font-size: 21px; letter-spacing: -0.4px; display: flex; align-items: center; gap: 7px; }
+  .appbar .spacer { flex: 1; }
+  .appbar svg { color: currentColor; }
+
+  .sync-pill {
+    display: inline-flex; align-items: center; gap: 6px;
+    font-size: 12.5px; font-weight: 700; padding: 5px 11px; border-radius: 99px;
+  }
+  .sync-pill svg { width: 16px; height: 16px; }
+  .sync-pill.ok  { background: var(--ok-bg);  color: var(--ok-fg); }
+  .sync-pill.pen { background: var(--pen-bg); color: var(--pen-fg); }
+  .sync-pill.bad { background: var(--bad-bg); color: var(--bad-fg); }
+  .appbar .sync-pill { background: color-mix(in srgb, #fff 18%, transparent); color: var(--hero-fg); }
+
+  .phone .body { padding: 16px; display: flex; flex-direction: column; gap: 14px; }
+  .greet h3 { font-size: 21px; font-weight: 700; }
+  .greet p { font-size: 13.5px; color: var(--muted); margin-top: 2px; }
+  .mono { font-family: "Atkinson Hyperlegible Mono", monospace; font-size: 12px; color: var(--muted); }
+
+  .card {
+    background: var(--surface); border: 1px solid var(--border); border-radius: 16px; padding: 14px;
+  }
+  .sync-card { display: flex; align-items: center; gap: 12px; }
+  .sync-card .ico { width: 40px; height: 40px; border-radius: 12px; background: var(--pen-bg); color: var(--pen-fg); display: grid; place-items: center; }
+  .sync-card .ico svg { width: 24px; height: 24px; }
+  .sync-card .txt { flex: 1; }
+  .sync-card .txt b { font-size: 14.5px; display: block; }
+  .sync-card .txt span { font-size: 12px; color: var(--muted); }
+  .btn-sync {
+    border: 0; background: var(--cta); color: var(--on-cta);
+    font: 700 13.5px "Atkinson Hyperlegible Next", sans-serif;
+    padding: 11px 16px; border-radius: 12px; cursor: pointer;
+  }
+
+  .tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 11px; }
+  .tile {
+    background: var(--surface); border: 1px solid var(--border); border-radius: 16px;
+    padding: 13px 12px; display: flex; flex-direction: column; gap: 9px; cursor: pointer;
+  }
+  .tile .ico { width: 46px; height: 46px; border-radius: 13px; display: grid; place-items: center; }
+  .tile .ico svg { width: 27px; height: 27px; }
+  .tile b { font-size: 14.5px; font-weight: 700; line-height: 1.15; }
+
+  .btn-big {
+    display: flex; align-items: center; justify-content: center; gap: 9px;
+    min-height: 58px; border: 0; border-radius: 16px;
+    background: var(--cta); color: var(--on-cta);
+    font: 700 18px "Atkinson Hyperlegible Next", sans-serif; cursor: pointer;
+    box-shadow: 0 3px 0 color-mix(in srgb, var(--on-cta) 22%, var(--cta));
+  }
+  .btn-big svg { width: 22px; height: 22px; }
+  .btn-outline {
+    display: flex; align-items: center; justify-content: center; gap: 9px;
+    min-height: 54px; border-radius: 16px;
+    border: 2px solid var(--primary); color: var(--primary); background: transparent;
+    font: 700 16.5px "Atkinson Hyperlegible Next", sans-serif; cursor: pointer;
+  }
+
+  /* form screen */
+  .form-appbar { gap: 12px; }
+  .form-appbar .title { font-size: 19px; font-weight: 800; }
+  .form-appbar .step { font-size: 12.5px; font-weight: 700; opacity: .85; }
+  .progress { height: 5px; background: color-mix(in srgb, var(--hero-fg) 25%, var(--hero-bg)); }
+  .progress i { display: block; height: 100%; width: 40%; background: var(--hero-fg); }
+  .field label { display: flex; align-items: center; gap: 7px; font-size: 14px; font-weight: 700; margin-bottom: 7px; }
+  .field label svg { width: 18px; height: 18px; color: var(--primary); }
+  .select {
+    display: flex; align-items: center; justify-content: space-between;
+    border: 1.8px solid var(--border); background: var(--surface);
+    border-radius: 14px; padding: 14px; font-size: 16.5px; font-weight: 600;
+  }
+  .select span.ph { color: var(--muted); }
+  .stepper { display: flex; align-items: stretch; gap: 10px; }
+  .stepper button {
+    width: 58px; border-radius: 14px; border: 2px solid var(--primary);
+    background: var(--surface); color: var(--primary); font: 800 26px "Atkinson Hyperlegible Next"; cursor: pointer;
+  }
+  .stepper .val {
+    flex: 1; display: grid; place-items: center; background: var(--surface);
+    border: 1.8px solid var(--border); border-radius: 14px; padding: 8px;
+  }
+  .stepper .val b { font-size: 30px; font-weight: 800; line-height: 1; }
+  .stepper .val span { font-size: 11.5px; color: var(--muted); font-weight: 600; }
+  .info-chip, .warn-chip {
+    display: flex; align-items: center; gap: 9px; border-radius: 12px; padding: 10px 12px;
+    font-size: 13px; font-weight: 700;
+  }
+  .info-chip { background: color-mix(in srgb, var(--info) 11%, var(--surface)); color: var(--info); }
+  .warn-chip { background: color-mix(in srgb, var(--warning) 12%, var(--surface)); color: var(--warning); }
+  .info-chip svg, .warn-chip svg { width: 18px; height: 18px; flex: 0 0 auto; }
+  .badges-row { display: flex; gap: 8px; flex-wrap: wrap; }
+
+  /* desktop admin */
+  .desktop {
+    flex: 1 1 560px; min-width: 540px; max-width: 660px;
+    background: var(--bg); color: var(--text);
+    border-radius: 14px; border: 1px solid #000; box-shadow: 0 18px 50px rgba(0,0,0,.5);
+    overflow: hidden; font-family: Inter, system-ui, sans-serif;
+  }
+  .d-top {
+    display: flex; align-items: center; gap: 10px; padding: 11px 16px;
+    background: var(--surface); border-bottom: 1px solid var(--border); font-size: 13px;
+  }
+  .d-top .dot { width: 22px; height: 22px; border-radius: 7px; background: var(--primary); display: grid; place-items: center; color: var(--on-primary); }
+  .d-top .dot svg { width: 14px; height: 14px; }
+  .d-top b { font-family: "Atkinson Hyperlegible Next", sans-serif; font-weight: 800; font-size: 15px; }
+  .d-top .tenant { margin-left: auto; font-size: 12px; color: var(--muted); border: 1px solid var(--border); padding: 5px 10px; border-radius: 8px; }
+  .d-main { display: flex; min-height: 330px; }
+  .d-side { width: 148px; border-right: 1px solid var(--border); padding: 12px 8px; background: color-mix(in srgb, var(--primary) 5%, var(--bg)); }
+  .d-side a { display: flex; align-items: center; gap: 8px; padding: 8px 10px; border-radius: 8px; font-size: 12.5px; font-weight: 500; color: var(--text); text-decoration: none; }
+  .d-side a svg { width: 15px; height: 15px; opacity: .75; }
+  .d-side a.active { background: var(--primary); color: var(--on-primary); font-weight: 600; }
+  .d-side a.active svg { opacity: 1; }
+  .d-content { flex: 1; padding: 14px; display: flex; flex-direction: column; gap: 12px; }
+  .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+  .stat { background: var(--surface); border: 1px solid var(--border); border-radius: 11px; padding: 11px 12px; }
+  .stat b { font-size: 21px; font-weight: 700; color: var(--primary); display: block; font-family: "Atkinson Hyperlegible Next", sans-serif; }
+  .stat span { font-size: 11px; color: var(--muted); }
+  .panel { background: var(--surface); border: 1px solid var(--border); border-radius: 11px; padding: 12px; }
+  .panel h4 { font-size: 12.5px; font-weight: 600; margin-bottom: 10px; }
+  .chart { display: flex; align-items: flex-end; gap: 9px; height: 86px; padding: 0 4px; }
+  .chart i { flex: 1; border-radius: 5px 5px 2px 2px; }
+  .chart-labels { display: flex; gap: 9px; padding: 6px 4px 0; }
+  .chart-labels span { flex: 1; text-align: center; font-size: 9.5px; color: var(--muted); }
+  table { width: 100%; border-collapse: collapse; font-size: 11.5px; }
+  th { text-align: left; color: var(--muted); font-weight: 600; padding: 5px 8px; border-bottom: 1px solid var(--border); }
+  td { padding: 7px 8px; border-bottom: 1px solid var(--border); }
+  tr:last-child td { border-bottom: 0; }
+  .t-badge { font-size: 10.5px; font-weight: 700; padding: 3px 9px; border-radius: 99px; display: inline-flex; align-items: center; gap: 4px; }
+  .t-badge.ok { background: var(--ok-bg); color: var(--ok-fg); }
+  .t-badge.pen { background: var(--pen-bg); color: var(--pen-fg); }
+  .t-badge.bad { background: var(--bad-bg); color: var(--bad-fg); }
+
+  /* ---------- token strip ---------- */
+  .tokens { padding: 18px 24px; max-width: 1280px; }
+  .tokens h3, .compare-wrap > h3 { font-family: "Atkinson Hyperlegible Next", sans-serif; font-size: 17px; font-weight: 700; margin-bottom: 12px; }
+  .swatches { display: flex; gap: 10px; flex-wrap: wrap; }
+  .swatch { width: 104px; }
+  .swatch .block { height: 56px; border-radius: 10px; border: 1px solid rgba(255,255,255,.14); }
+  .swatch b { display: block; font-size: 11.5px; margin-top: 6px; }
+  .swatch code { font-size: 10.5px; color: var(--chrome-muted); }
+
+  /* ---------- compare grid ---------- */
+  .compare-wrap { padding: 10px 24px 50px; max-width: 1280px; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(238px, 1fr)); gap: 14px; }
+  .g-card {
+    border-radius: 14px; overflow: hidden; cursor: pointer;
+    border: 2px solid var(--chrome-border); background: var(--chrome-surface);
+    transition: border-color .15s, transform .15s;
+  }
+  .g-card:hover { transform: translateY(-2px); }
+  .g-card.active { border-color: #fff; }
+  .g-head { padding: 11px 13px; background: var(--hero-bg); color: var(--hero-fg); font-family: "Atkinson Hyperlegible Next", sans-serif; }
+  .g-head b { font-size: 15px; font-weight: 800; }
+  .g-head p { font-size: 10.5px; opacity: .9; margin-top: 1px; }
+  .mini-mock { background: var(--bg); color: var(--text); padding: 11px; display: flex; flex-direction: column; gap: 9px; font-family: "Atkinson Hyperlegible Next", sans-serif; }
+  .mini-row { display: flex; gap: 8px; }
+  .mini-tile { flex: 1; background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 8px; display: flex; align-items: center; gap: 7px; }
+  .mini-tile .ico { width: 26px; height: 26px; border-radius: 8px; display: grid; place-items: center; background: color-mix(in srgb, var(--primary) 14%, var(--surface)); color: var(--primary); }
+  .mini-tile .ico svg { width: 16px; height: 16px; }
+  .mini-tile b { font-size: 11px; }
+  .mini-btn { border: 0; border-radius: 10px; background: var(--cta); color: var(--on-cta); font: 700 12px "Atkinson Hyperlegible Next", sans-serif; padding: 10px; }
+  .mini-badges { display: flex; gap: 5px; flex-wrap: wrap; }
+  .mini-badges .sync-pill { font-size: 9.5px; padding: 3px 8px; }
+  .mini-badges .sync-pill svg { width: 11px; height: 11px; }
+  .g-dots { display: flex; gap: 5px; padding: 0 13px 12px; background: var(--chrome-surface); padding-top: 10px; }
+  .g-dots i { width: 17px; height: 17px; border-radius: 50%; border: 1.5px solid rgba(255,255,255,.2); }
+
+  footer { padding: 0 24px 50px; font-size: 12px; color: var(--chrome-muted); max-width: 900px; line-height: 1.6; }
+  @media (max-width: 640px) { .desktop { min-width: 100%; } }
+</style>
+</head>
+<body>
+
+<!-- icon library -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <symbol id="i-roof" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M3 11.5 12 4l9 7.5" /><path d="M6.5 10.5V19h11v-8.5" />
+    </symbol>
+    <symbol id="i-spray" viewBox="0 0 24 24" fill="currentColor">
+      <rect x="7" y="9.5" width="8" height="11.5" rx="1.8"/><rect x="9.4" y="6.2" width="3.2" height="3.6"/>
+      <rect x="9" y="3.6" width="7.4" height="2.7" rx="1.3"/>
+      <circle cx="18.8" cy="2.8" r="1"/><circle cx="20.6" cy="5" r="1"/><circle cx="18.8" cy="7.2" r="1"/>
+    </symbol>
+    <symbol id="i-leaf" viewBox="0 0 24 24" fill="currentColor">
+      <path d="M20 4C9 4 4.5 10 4.5 19.5c0 .3.2.5.5.5C14.5 20 20 15 20 4Z"/>
+    </symbol>
+    <symbol id="i-basket" viewBox="0 0 24 24">
+      <path d="M8.2 9.2a3.8 3.8 0 0 1 7.6 0" fill="none" stroke="currentColor" stroke-width="1.9"/>
+      <path d="M4 9.5h16l-1.7 9.2a2 2 0 0 1-2 1.6H7.7a2 2 0 0 1-2-1.6L4 9.5Z" fill="currentColor"/>
+    </symbol>
+    <symbol id="i-bug" viewBox="0 0 24 24">
+      <circle cx="12" cy="7.6" r="2.6" fill="currentColor"/>
+      <ellipse cx="12" cy="14.8" rx="4.6" ry="5.6" fill="currentColor"/>
+      <path d="M5 9.5l3 2.2M4.6 15.2h3M6 20.6l2.6-2M19 9.5l-3 2.2M19.4 15.2h-3M18 20.6l-2.6-2" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" fill="none"/>
+    </symbol>
+    <symbol id="i-drop" viewBox="0 0 24 24" fill="currentColor">
+      <path d="M12 2.5S5.5 10 5.5 14.5a6.5 6.5 0 0 0 13 0C18.5 10 12 2.5 12 2.5Z"/>
+    </symbol>
+    <symbol id="i-shovel" viewBox="0 0 24 24" fill="currentColor">
+      <rect x="9" y="2" width="6" height="2.4" rx="1.2"/><rect x="10.9" y="3.4" width="2.2" height="8.4"/>
+      <path d="M8 11.4h8v4.3a4 4 0 0 1-8 0Z"/>
+    </symbol>
+    <symbol id="i-clip" viewBox="0 0 24 24">
+      <rect x="5.5" y="4" width="13" height="17.5" rx="2" fill="currentColor"/>
+      <rect x="9" y="2.2" width="6" height="3.6" rx="1.2" fill="currentColor"/>
+      <rect x="8.2" y="9.5" width="7.6" height="1.7" rx=".85" fill="#fff" opacity=".9"/>
+      <rect x="8.2" y="13" width="7.6" height="1.7" rx=".85" fill="#fff" opacity=".9"/>
+      <rect x="8.2" y="16.5" width="4.8" height="1.7" rx=".85" fill="#fff" opacity=".9"/>
+    </symbol>
+    <symbol id="i-cloud-ok" viewBox="0 0 24 24">
+      <path d="M7 18.5h9.5a4 4 0 0 0 .6-7.95A6 6 0 0 0 5.6 12.6 3.6 3.6 0 0 0 7 18.5Z" fill="currentColor"/>
+      <path d="M9.3 13.4l1.9 1.9 3.5-3.7" stroke="#fff" stroke-width="1.9" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+    </symbol>
+    <symbol id="i-cloud-up" viewBox="0 0 24 24">
+      <path d="M7 18.5h9.5a4 4 0 0 0 .6-7.95A6 6 0 0 0 5.6 12.6 3.6 3.6 0 0 0 7 18.5Z" fill="currentColor"/>
+      <path d="M12 15.6v-4.8M9.8 13l2.2-2.3 2.2 2.3" stroke="#fff" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+    </symbol>
+    <symbol id="i-cloud-x" viewBox="0 0 24 24">
+      <path d="M7 18.5h9.5a4 4 0 0 0 .6-7.95A6 6 0 0 0 5.6 12.6 3.6 3.6 0 0 0 7 18.5Z" fill="currentColor"/>
+      <path d="M12 9.8v3.4" stroke="#fff" stroke-width="1.9" stroke-linecap="round" fill="none"/><circle cx="12" cy="16" r="1.05" fill="#fff"/>
+    </symbol>
+    <symbol id="i-plus" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round">
+      <path d="M12 5v14M5 12h14"/>
+    </symbol>
+    <symbol id="i-back" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M14.5 5.5 8 12l6.5 6.5"/>
+    </symbol>
+    <symbol id="i-home" viewBox="0 0 24 24" fill="currentColor"><path d="M3.5 11 12 4l8.5 7v8a1.5 1.5 0 0 1-1.5 1.5h-4.5V15h-5v5.5H5A1.5 1.5 0 0 1 3.5 19v-8Z"/></symbol>
+    <symbol id="i-rows" viewBox="0 0 24 24" fill="currentColor"><rect x="4" y="5" width="16" height="3.4" rx="1.2"/><rect x="4" y="10.3" width="16" height="3.4" rx="1.2"/><rect x="4" y="15.6" width="16" height="3.4" rx="1.2"/></symbol>
+    <symbol id="i-farm" viewBox="0 0 24 24" fill="currentColor"><path d="M3 20v-7l6-5 6 5v7h-4v-4H7v4H3Z"/><path d="M16.5 9.5 21 13v7h-3.5v-6.2L14 10.5l2.5-1Z"/></symbol>
+    <symbol id="i-xls" viewBox="0 0 24 24" fill="currentColor"><path d="M6 2.5h8l4 4V21a1.5 1.5 0 0 1-1.5 1.5h-10A1.5 1.5 0 0 1 5 21V4A1.5 1.5 0 0 1 6.5 2.5Z" opacity=".55"/><path d="M8.2 11.5h2l1.3 2.3 1.3-2.3h2l-2.3 3.7 2.4 3.8h-2l-1.4-2.4-1.4 2.4h-2l2.4-3.8-2.3-3.7Z"/></symbol>
+    <symbol id="i-warn" viewBox="0 0 24 24" fill="currentColor"><path d="M12 3 2.5 20h19L12 3Z"/><rect x="11.1" y="9.5" width="1.8" height="5" rx=".9" fill="#fff"/><circle cx="12" cy="17" r="1.1" fill="#fff"/></symbol>
+    <symbol id="i-info" viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="12" r="9.5"/><rect x="11.1" y="10.5" width="1.8" height="6" rx=".9" fill="#fff"/><circle cx="12" cy="7.6" r="1.15" fill="#fff"/></symbol>
+  </defs>
+</svg>
+
+<header class="topbar">
+  <div class="wordmark"><svg width="24" height="24"><use href="#i-roof"/></svg>tambo</div>
+  <div class="sub">Explorador de temas — 10 direcciones investigadas (jun 2026) · paleta, mockup campesino, formulario y panel admin</div>
+  <button class="sun-btn" id="sunToggle" title="Simula lavado de contraste en pantalla barata a pleno sol">☀️ Prueba de sol</button>
+</header>
+
+<nav class="chips" id="chips"></nav>
+
+<section class="theme-info">
+  <h2 id="tName"></h2>
+  <p class="tagline" id="tTagline"></p>
+  <p class="notes" id="tNotes"></p>
+</section>
+<p class="hint">Cambie de tema con los chips, las flechas <kbd>←</kbd> <kbd>→</kbd> o haciendo clic en una tarjeta de la cuadrícula. La <b>prueba de sol</b> simula la pérdida de contraste al aire libre.</p>
+
+<main class="stage" id="stage">
+  <!-- ============ phone 1 · home ============ -->
+  <div>
+    <div class="phone">
+      <div class="statusbar"><span>9:41</span><span>▲ 𝄚 ▮</span></div>
+      <div class="appbar">
+        <div class="logo"><svg width="22" height="22"><use href="#i-roof"/></svg>tambo</div>
+        <div class="spacer"></div>
+        <span class="sync-pill"><svg><use href="#i-cloud-ok"/></svg>Al día</span>
+      </div>
+      <div class="body">
+        <div class="greet">
+          <h3>Buenas, don José 👋</h3>
+          <p>Finca La Esperanza · La Ceja, Antioquia</p>
+          <p class="mono">GGN 4056186 · BPA ICA-2024</p>
+        </div>
+        <div class="card sync-card">
+          <div class="ico"><svg><use href="#i-cloud-up"/></svg></div>
+          <div class="txt"><b>3 registros por enviar</b><span>Se enviarán con señal</span></div>
+          <button class="btn-sync">Sincronizar</button>
+        </div>
+        <div class="tiles">
+          <div class="tile"><div class="ico" data-tint="primary"><svg><use href="#i-spray"/></svg></div><b>Fumigación</b></div>
+          <div class="tile"><div class="ico" data-tint="success"><svg><use href="#i-leaf"/></svg></div><b>Fertilización</b></div>
+          <div class="tile"><div class="ico" data-tint="cta"><svg><use href="#i-basket"/></svg></div><b>Cosecha</b></div>
+          <div class="tile"><div class="ico" data-tint="error"><svg><use href="#i-bug"/></svg></div><b>Plagas</b></div>
+          <div class="tile"><div class="ico" data-tint="info"><svg><use href="#i-drop"/></svg></div><b>Agua</b></div>
+          <div class="tile"><div class="ico" data-tint="accent"><svg><use href="#i-shovel"/></svg></div><b>Labores</b></div>
+        </div>
+        <button class="btn-big"><svg><use href="#i-plus"/></svg>Nuevo registro</button>
+      </div>
+    </div>
+    <p class="device-label">App campesino · inicio</p>
+  </div>
+
+  <!-- ============ phone 2 · form ============ -->
+  <div>
+    <div class="phone">
+      <div class="statusbar"><span>9:42</span><span>▲ 𝄚 ▮</span></div>
+      <div class="appbar form-appbar">
+        <svg width="22" height="22"><use href="#i-back"/></svg>
+        <span class="title">Fumigación</span>
+        <div class="spacer"></div>
+        <span class="step">Paso 2 de 5</span>
+      </div>
+      <div class="progress"><i></i></div>
+      <div class="body">
+        <div class="field">
+          <label><svg><use href="#i-spray"/></svg>Producto</label>
+          <div class="select"><span>Lorsban 4 EC</span><span>▾</span></div>
+          <p class="mono" style="margin-top:6px">Reg. ICA 756-09 · Cat. tox II</p>
+        </div>
+        <div class="field">
+          <label><svg><use href="#i-drop"/></svg>Dosis</label>
+          <div class="stepper">
+            <button>−</button>
+            <div class="val"><b>25</b><span>cc / lt</span></div>
+            <button>+</button>
+          </div>
+        </div>
+        <div class="info-chip"><svg><use href="#i-info"/></svg>Periodo de carencia: 21 días — podrá cosechar desde el 2 jul</div>
+        <div class="warn-chip"><svg><use href="#i-warn"/></svg>Reingreso al lote: espere 24 horas</div>
+        <div class="badges-row">
+          <span class="sync-pill pen"><svg><use href="#i-cloud-up"/></svg>Pendiente</span>
+          <span class="sync-pill ok"><svg><use href="#i-cloud-ok"/></svg>Guardado</span>
+          <span class="sync-pill bad"><svg><use href="#i-cloud-x"/></svg>Error</span>
+        </div>
+        <button class="btn-big">Siguiente ✓</button>
+        <button class="btn-outline">Guardar borrador</button>
+      </div>
+    </div>
+    <p class="device-label">App campesino · formulario (estados de sincronización)</p>
+  </div>
+
+  <!-- ============ desktop · admin ============ -->
+  <div style="flex:1 1 560px; min-width:540px; max-width:660px">
+    <div class="desktop">
+      <div class="d-top">
+        <div class="dot"><svg><use href="#i-roof"/></svg></div><b>tambo</b><span style="color:var(--muted)">admin</span>
+        <span class="tenant">Coop. Aguacates del Oriente ▾</span>
+      </div>
+      <div class="d-main">
+        <aside class="d-side">
+          <a href="#" onclick="return false" class="active"><svg><use href="#i-home"/></svg>Inicio</a>
+          <a href="#" onclick="return false"><svg><use href="#i-rows"/></svg>Registros</a>
+          <a href="#" onclick="return false"><svg><use href="#i-farm"/></svg>Fincas</a>
+          <a href="#" onclick="return false"><svg><use href="#i-xls"/></svg>Exportar</a>
+        </aside>
+        <div class="d-content">
+          <div class="stats">
+            <div class="stat"><b>128</b><span>registros este mes</span></div>
+            <div class="stat"><b>2.340 kg</b><span>cosecha · lote 2</span></div>
+            <div class="stat"><b>12 / 14</b><span>fincas al día</span></div>
+          </div>
+          <div class="panel">
+            <h4>Registros por formato · mayo</h4>
+            <div class="chart">
+              <i style="height:78%; background:var(--primary)"></i>
+              <i style="height:58%; background:var(--cta)"></i>
+              <i style="height:92%; background:var(--accent)"></i>
+              <i style="height:40%; background:var(--success)"></i>
+              <i style="height:64%; background:var(--primary); opacity:.55"></i>
+              <i style="height:30%; background:var(--info)"></i>
+            </div>
+            <div class="chart-labels"><span>Fumig.</span><span>Fertil.</span><span>Cosecha</span><span>Plagas</span><span>Labores</span><span>Agua</span></div>
+          </div>
+          <div class="panel">
+            <h4>Últimos registros</h4>
+            <table>
+              <tr><th>Finca</th><th>Formato</th><th>Fecha</th><th>Estado</th></tr>
+              <tr><td>La Esperanza</td><td>Fumigación</td><td>11 jun</td><td><span class="t-badge ok">✓ Sincronizado</span></td></tr>
+              <tr><td>El Porvenir</td><td>Cosecha</td><td>10 jun</td><td><span class="t-badge pen">↑ Pendiente</span></td></tr>
+              <tr><td>Buenos Aires</td><td>Monitoreo plagas</td><td>9 jun</td><td><span class="t-badge bad">! Error</span></td></tr>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+    <p class="device-label">Panel admin (web · shadcn)</p>
+  </div>
+</main>
+
+<section class="tokens">
+  <h3>Tokens del tema</h3>
+  <div class="swatches" id="swatches"></div>
+</section>
+
+<section class="compare-wrap">
+  <h3>Todas las direcciones — clic para aplicar</h3>
+  <div class="grid" id="grid"></div>
+</section>
+
+<footer>
+  Contrastes calculados con la fórmula WCAG 2.x sobre fondo blanco/fondo del tema (aproximados). Reglas fijas en todas las direcciones: tema claro por defecto, fondo blanco-cálido (sin deslumbramiento), texto casi-negro AAA, estados de sincronización siempre con ícono + palabra (seguro para daltonismo), íconos rellenos con etiqueta. Tipografía de la maqueta: <b>Atkinson Hyperlegible Next</b> (app campesino) e <b>Inter</b> (admin), las recomendadas en el plan.
+</footer>
+
+<script>
+const THEMES = [
+  {
+    id: "cordillera", name: "Cordillera", family: "Verdes",
+    tagline: "El agrónomo confiable que aún sonríe — verde Hass + amarillo de chiva",
+    notes: "Primario <b>7,9:1 AAA</b> · Texto <b>15:1 AAA</b> · CTA marigold con texto oscuro (9,4:1) · semánticos AA",
+    primary:"#1B5E20", onPrimary:"#FFFFFF", cta:"#FFB300", onCta:"#1A1F16", accent:"#7CB342", onAccent:"#1A1F16",
+    bg:"#FAF9F4", surface:"#FFFFFF", text:"#1A1F16",
+    success:"#1B5E20", warning:"#92400E", error:"#C62828", info:"#1565C0"
+  },
+  {
+    id: "voltaje", name: "Verde Voltaje", family: "Verdes",
+    tagline: "Energía de agricultura de precisión a plena luz — siempreverde + lima ácida",
+    notes: "Primario <b>11,1:1 AAA</b> · CTA lima con texto oscuro <b>10,8:1 AAA</b> · Texto <b>15,3:1 AAA</b>",
+    primary:"#1B4332", onPrimary:"#FFFFFF", cta:"#B5E048", onCta:"#16211A", accent:"#B45309", onAccent:"#FFFFFF",
+    bg:"#F6F6F0", surface:"#FFFFFF", text:"#16211A",
+    success:"#287230", warning:"#92400E", error:"#C62828", info:"#1565C0"
+  },
+  {
+    id: "esmeralda", name: "Esmeralda y Oro", family: "Verdes",
+    tagline: "La esmeralda, no el campo — orgullo de joyero colombiano (nueva, tendencia jewel-tone 2026)",
+    notes: "Primario <b>6,7:1 AA</b> (un paso más oscuro #03522C = AAA) · Texto <b>~15:1 AAA</b> · oro solo decorativo",
+    primary:"#046A38", onPrimary:"#FFFFFF", cta:"#B45309", onCta:"#FFFFFF", accent:"#C9A227", onAccent:"#161D18",
+    bg:"#F5F4EF", surface:"#FFFFFF", text:"#161D18",
+    success:"#046A38", warning:"#92400E", error:"#C62828", info:"#1565C0"
+  },
+  {
+    id: "sol", name: "Sol de Mercado", family: "Cálidos",
+    tagline: "La luz del sol como marca — estrategia Mercado Libre / Bushel (física de señal vial)",
+    notes: "Tinta sobre amarillo <b>12:1 AAA</b> · CTA verde tinta <b>9,2:1 AAA</b> · Texto <b>15,9:1 AAA</b> · amarillo solo como superficie, nunca texto",
+    primary:"#1F5130", onPrimary:"#FFFFFF", cta:"#1F5130", onCta:"#FFFFFF", accent:"#FFD43B", onAccent:"#1E1B12",
+    heroBg:"#FFD43B", heroFg:"#1E1B12",
+    bg:"#FBF6E3", surface:"#FFFFFF", text:"#1E1B12",
+    success:"#287230", warning:"#92400E", error:"#C62828", info:"#1565C0"
+  },
+  {
+    id: "naranja", name: "Cosecha Naranja", family: "Cálidos",
+    tagline: "Energía Rappi, pero ganada — fruta madura y progreso visible",
+    notes: "Primario <b>5,2:1 AA</b> · Acento verde bosque <b>9,2:1 AAA</b> · Texto <b>15,9:1 AAA</b> · el naranja es el matiz saturado más legible al sol",
+    primary:"#C2410C", onPrimary:"#FFFFFF", cta:"#EA580C", onCta:"#FFFFFF", accent:"#1F5130", onAccent:"#FFFFFF",
+    bg:"#FBF4EC", surface:"#FFFFFF", text:"#22190F",
+    success:"#1F5130", warning:"#92400E", error:"#C62828", info:"#1565C0"
+  },
+  {
+    id: "cacao", name: "Cacao Crema", family: "Cálidos",
+    tagline: "Calidez de finca cafetera — la anti-app calmada y táctil (linaje Mocha Mousse)",
+    notes: "Primario <b>9,3:1 AAA</b> · Texto <b>14,4:1 AAA</b> · los marrones no se distorsionan en pantallas de gama baja",
+    primary:"#5D4037", onPrimary:"#FFFFFF", cta:"#B5532A", onCta:"#FFFFFF", accent:"#F2C94C", onAccent:"#2B211B",
+    bg:"#FAF4EA", surface:"#FFFFFF", text:"#2B211B",
+    success:"#3F6212", warning:"#92400E", error:"#C62828", info:"#1565C0"
+  },
+  {
+    id: "carriel", name: "Carriel y Cosecha", family: "Cálidos",
+    tagline: "Cálido y artesanal — el carriel y la tapia, no Silicon Valley",
+    notes: "Primario terracota <b>7,3:1 AAA</b> · Secundario hoja de aguacate <b>7,1:1 AAA</b> · exige disciplina ícono+texto (gama cálida)",
+    primary:"#9A3412", onPrimary:"#FFFFFF", cta:"#3F6212", onCta:"#FFFFFF", accent:"#C9A227", onAccent:"#231A12",
+    bg:"#FBF7EF", surface:"#FFFFFF", text:"#231A12",
+    success:"#3F6212", warning:"#92400E", error:"#B3261E", info:"#1565C0"
+  },
+  {
+    id: "paramo", name: "Páramo Teal", family: "Azules/teal",
+    tagline: "Custodia serena y moderna — el color 2026 (WGSN), agua andina  ★ recomendada",
+    notes: "Primario <b>7,6:1 AAA</b> · Texto <b>14,5:1 AAA</b> · CTA ámbar AA · único carril libre en agtech Y fintech colombiana",
+    primary:"#0E5E56", onPrimary:"#FFFFFF", cta:"#B45309", onCta:"#FFFFFF", accent:"#9CE0C8", onAccent:"#1A2421",
+    bg:"#F7F4EE", surface:"#FFFFFF", text:"#1A2421",
+    success:"#287230", warning:"#92400E", error:"#C62828", info:"#1565C0"
+  },
+  {
+    id: "sello", name: "Sello Andino", family: "Azules/teal",
+    tagline: "El certificado hecho digital — tinta sobre papel nube, sello verde de aprobación",
+    notes: "Primario tinta <b>10,8:1 AAA</b> · Texto <b>14,4:1 AAA</b> · máxima credibilidad de auditoría · oro solo en bordes/sellos",
+    primary:"#20405C", onPrimary:"#FFFFFF", cta:"#287230", onCta:"#FFFFFF", accent:"#C9A227", onAccent:"#1B1F26",
+    bg:"#F1EFE9", surface:"#FFFFFF", text:"#1B1F26",
+    success:"#287230", warning:"#92400E", error:"#C62828", info:"#20405C"
+  },
+  {
+    id: "chiva", name: "Chiva y Balcón", family: "Azules/teal",
+    tagline: "Orgulloso, colorido, campesino-festivo — balcones de Salento y fileteado de chiva",
+    notes: "Primario <b>8,3:1 AAA</b> · Texto <b>14:1 AAA</b> · verde reservado para significado de cultivo · geranio solo decorativo",
+    primary:"#1A4F8B", onPrimary:"#FFFFFF", cta:"#FFB300", onCta:"#2B1E16", accent:"#C2185B", onAccent:"#FFFFFF",
+    bg:"#FFFDF6", surface:"#FFFFFF", text:"#2B1E16",
+    success:"#2E7D32", warning:"#92400E", error:"#C62828", info:"#1A4F8B"
+  }
+];
+
+// derived sync-state pairs (shared logic, tinted per theme)
+function syncTokens(t) {
+  return {
+    penBg: "#FEF3C7", penFg: "#92400E",
+    okBg: "#E8F5E9", okFg: t.success,
+    badBg: "#FDECEA", badFg: t.error
+  };
+}
+
+const app = document.documentElement;
+const chipsEl = document.getElementById("chips");
+const gridEl = document.getElementById("grid");
+const swatchesEl = document.getElementById("swatches");
+let current = 0;
+
+function cssVars(t) {
+  const s = syncTokens(t);
+  return {
+    "--primary": t.primary, "--on-primary": t.onPrimary,
+    "--cta": t.cta, "--on-cta": t.onCta,
+    "--accent": t.accent, "--on-accent": t.onAccent,
+    "--bg": t.bg, "--surface": t.surface, "--text": t.text,
+    "--muted": `color-mix(in srgb, ${t.text} 58%, ${t.bg})`,
+    "--border": `color-mix(in srgb, ${t.text} 13%, ${t.bg})`,
+    "--success": t.success, "--warning": t.warning, "--error": t.error, "--info": t.info,
+    "--hero-bg": t.heroBg || t.primary, "--hero-fg": t.heroFg || t.onPrimary,
+    "--pen-bg": s.penBg, "--pen-fg": s.penFg,
+    "--ok-bg": s.okBg, "--ok-fg": s.okFg,
+    "--bad-bg": s.badBg, "--bad-fg": s.badFg
+  };
+}
+
+function applyVars(el, vars) { for (const k in vars) el.style.setProperty(k, vars[k]); }
+
+function applyTheme(i, scroll) {
+  current = (i + THEMES.length) % THEMES.length;
+  const t = THEMES[current];
+  applyVars(app, cssVars(t));
+  document.getElementById("tName").textContent = `${t.name} · ${t.family}`;
+  document.getElementById("tTagline").textContent = `“${t.tagline}”`;
+  document.getElementById("tNotes").innerHTML = t.notes;
+  document.querySelectorAll(".chip").forEach((c, j) => c.classList.toggle("active", j === current));
+  document.querySelectorAll(".g-card").forEach((c, j) => c.classList.toggle("active", j === current));
+  renderSwatches(t);
+  tintTiles(t);
+  location.hash = t.id;
+  if (scroll) window.scrollTo({ top: 0, behavior: "smooth" });
+}
+
+function tintTiles(t) {
+  const map = { primary: t.primary, success: t.success, cta: t.cta, error: t.error, info: t.info, accent: t.accent };
+  document.querySelectorAll(".tile .ico").forEach(el => {
+    const c = map[el.dataset.tint] || t.primary;
+    el.style.background = `color-mix(in srgb, ${c} 14%, ${t.surface})`;
+    el.style.color = c;
+  });
+}
+
+function renderSwatches(t) {
+  const items = [
+    ["Primario", t.primary], ["CTA", t.cta], ["Acento", t.accent],
+    ["Éxito", t.success], ["Advertencia", t.warning], ["Error", t.error], ["Info", t.info],
+    ["Fondo", t.bg], ["Superficie", t.surface], ["Texto", t.text]
+  ];
+  swatchesEl.innerHTML = items.map(([n, c]) =>
+    `<div class="swatch"><div class="block" style="background:${c}"></div><b>${n}</b><code>${c}</code></div>`).join("");
+}
+
+// chips
+THEMES.forEach((t, i) => {
+  const b = document.createElement("button");
+  b.className = "chip";
+  b.innerHTML = `<span class="dots"><i style="background:${t.primary}"></i><i style="background:${t.cta}"></i><i style="background:${t.accent}"></i></span>${t.name}`;
+  b.onclick = () => applyTheme(i);
+  chipsEl.appendChild(b);
+});
+
+// compare grid
+THEMES.forEach((t, i) => {
+  const card = document.createElement("div");
+  card.className = "g-card";
+  applyVars(card, cssVars(t));
+  card.innerHTML = `
+    <div class="g-head"><b>${t.name}</b><p>${t.family}</p></div>
+    <div class="mini-mock">
+      <div class="mini-row">
+        <div class="mini-tile"><span class="ico"><svg><use href="#i-spray"/></svg></span><b>Fumigación</b></div>
+        <div class="mini-tile"><span class="ico" style="background:color-mix(in srgb, ${t.cta} 16%, ${t.surface}); color:${t.cta === t.primary ? t.success : t.cta}"><svg><use href="#i-basket"/></svg></span><b>Cosecha</b></div>
+      </div>
+      <button class="mini-btn">+ Nuevo registro</button>
+      <div class="mini-badges">
+        <span class="sync-pill pen"><svg><use href="#i-cloud-up"/></svg>Pendiente</span>
+        <span class="sync-pill ok"><svg><use href="#i-cloud-ok"/></svg>Guardado</span>
+        <span class="sync-pill bad"><svg><use href="#i-cloud-x"/></svg>Error</span>
+      </div>
+    </div>
+    <div class="g-dots">
+      <i style="background:${t.primary}"></i><i style="background:${t.cta}"></i><i style="background:${t.accent}"></i>
+      <i style="background:${t.success}"></i><i style="background:${t.warning}"></i><i style="background:${t.error}"></i><i style="background:${t.info}"></i>
+    </div>`;
+  card.onclick = () => applyTheme(i, true);
+  gridEl.appendChild(card);
+});
+
+// sun toggle
+document.getElementById("sunToggle").onclick = function () {
+  document.body.classList.toggle("sun");
+  this.classList.toggle("on");
+};
+
+// keyboard
+window.addEventListener("keydown", e => {
+  if (e.key === "ArrowRight") applyTheme(current + 1);
+  if (e.key === "ArrowLeft") applyTheme(current - 1);
+});
+
+// init (respect #hash deep link)
+const fromHash = THEMES.findIndex(t => t.id === location.hash.slice(1));
+applyTheme(fromHash >= 0 ? fromHash : THEMES.findIndex(t => t.id === "paramo"));
+</script>
+</body>
+</html>
