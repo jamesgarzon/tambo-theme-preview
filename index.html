@@ -329,6 +329,7 @@
 <header class="topbar">
   <div class="wordmark"><svg width="24" height="24"><use href="#i-roof"/></svg>tambo</div>
   <div class="sub">Explorador de temas — 10 direcciones investigadas (jun 2026) · paleta, mockup campesino, formulario y panel admin</div>
+  <button class="sun-btn" id="monoToggle" title="Aplica la marca usando solo el color primario: CTA y acentos = primario (los colores semánticos y de sincronización se mantienen)">◼ Solo primario</button>
   <button class="sun-btn" id="sunToggle" title="Simula lavado de contraste en pantalla barata a pleno sol">☀️ Prueba de sol</button>
 </header>
 
@@ -339,7 +340,7 @@
   <p class="tagline" id="tTagline"></p>
   <p class="notes" id="tNotes"></p>
 </section>
-<p class="hint">Cambie de tema con los chips, las flechas <kbd>←</kbd> <kbd>→</kbd> o haciendo clic en una tarjeta de la cuadrícula. La <b>prueba de sol</b> simula la pérdida de contraste al aire libre.</p>
+<p class="hint">Cambie de tema con los chips, las flechas <kbd>←</kbd> <kbd>→</kbd> o haciendo clic en una tarjeta de la cuadrícula. <b>◼ Solo primario</b> muestra la marca sin color de acento (CTA y tintes = primario; los estados semánticos no cambian). La <b>prueba de sol</b> simula la pérdida de contraste al aire libre.</p>
 
 <main class="stage" id="stage">
   <!-- ============ phone 1 · home ============ -->
@@ -576,18 +577,25 @@ const chipsEl = document.getElementById("chips");
 const gridEl = document.getElementById("grid");
 const swatchesEl = document.getElementById("swatches");
 let current = 0;
+let mono = false;
 
-function cssVars(t) {
+function cssVars(t, useMono = false) {
   const s = syncTokens(t);
+  const cta      = useMono ? t.primary   : t.cta;
+  const onCta    = useMono ? t.onPrimary : t.onCta;
+  const accent   = useMono ? t.primary   : t.accent;
+  const onAccent = useMono ? t.onPrimary : t.onAccent;
+  const heroBg   = useMono ? t.primary   : (t.heroBg || t.primary);
+  const heroFg   = useMono ? t.onPrimary : (t.heroFg || t.onPrimary);
   return {
     "--primary": t.primary, "--on-primary": t.onPrimary,
-    "--cta": t.cta, "--on-cta": t.onCta,
-    "--accent": t.accent, "--on-accent": t.onAccent,
+    "--cta": cta, "--on-cta": onCta,
+    "--accent": accent, "--on-accent": onAccent,
     "--bg": t.bg, "--surface": t.surface, "--text": t.text,
     "--muted": `color-mix(in srgb, ${t.text} 58%, ${t.bg})`,
     "--border": `color-mix(in srgb, ${t.text} 13%, ${t.bg})`,
     "--success": t.success, "--warning": t.warning, "--error": t.error, "--info": t.info,
-    "--hero-bg": t.heroBg || t.primary, "--hero-fg": t.heroFg || t.onPrimary,
+    "--hero-bg": heroBg, "--hero-fg": heroFg,
     "--pen-bg": s.penBg, "--pen-fg": s.penFg,
     "--ok-bg": s.okBg, "--ok-fg": s.okFg,
     "--bad-bg": s.badBg, "--bad-fg": s.badFg
@@ -599,7 +607,7 @@ function applyVars(el, vars) { for (const k in vars) el.style.setProperty(k, var
 function applyTheme(i, scroll) {
   current = (i + THEMES.length) % THEMES.length;
   const t = THEMES[current];
-  applyVars(app, cssVars(t));
+  applyVars(app, cssVars(t, mono));
   document.getElementById("tName").textContent = `${t.name} · ${t.family}`;
   document.getElementById("tTagline").textContent = `“${t.tagline}”`;
   document.getElementById("tNotes").innerHTML = t.notes;
@@ -612,7 +620,9 @@ function applyTheme(i, scroll) {
 }
 
 function tintTiles(t) {
-  const map = { primary: t.primary, success: t.success, cta: t.cta, error: t.error, info: t.info, accent: t.accent };
+  const map = mono
+    ? { primary: t.primary, success: t.success, cta: t.primary, error: t.error, info: t.info, accent: t.primary }
+    : { primary: t.primary, success: t.success, cta: t.cta, error: t.error, info: t.info, accent: t.accent };
   document.querySelectorAll(".tile .ico").forEach(el => {
     const c = map[el.dataset.tint] || t.primary;
     el.style.background = `color-mix(in srgb, ${c} 14%, ${t.surface})`;
@@ -621,11 +631,17 @@ function tintTiles(t) {
 }
 
 function renderSwatches(t) {
-  const items = [
-    ["Primario", t.primary], ["CTA", t.cta], ["Acento", t.accent],
-    ["Éxito", t.success], ["Advertencia", t.warning], ["Error", t.error], ["Info", t.info],
-    ["Fondo", t.bg], ["Superficie", t.surface], ["Texto", t.text]
-  ];
+  const items = mono
+    ? [
+        ["Primario", t.primary], ["CTA (=prim.)", t.primary], ["Acento (=prim.)", t.primary],
+        ["Éxito", t.success], ["Advertencia", t.warning], ["Error", t.error], ["Info", t.info],
+        ["Fondo", t.bg], ["Superficie", t.surface], ["Texto", t.text]
+      ]
+    : [
+        ["Primario", t.primary], ["CTA", t.cta], ["Acento", t.accent],
+        ["Éxito", t.success], ["Advertencia", t.warning], ["Error", t.error], ["Info", t.info],
+        ["Fondo", t.bg], ["Superficie", t.surface], ["Texto", t.text]
+      ];
   swatchesEl.innerHTML = items.map(([n, c]) =>
     `<div class="swatch"><div class="block" style="background:${c}"></div><b>${n}</b><code>${c}</code></div>`).join("");
 }
@@ -670,6 +686,13 @@ THEMES.forEach((t, i) => {
 document.getElementById("sunToggle").onclick = function () {
   document.body.classList.toggle("sun");
   this.classList.toggle("on");
+};
+
+// mono (primary-only) toggle
+document.getElementById("monoToggle").onclick = function () {
+  mono = !mono;
+  this.classList.toggle("on", mono);
+  applyTheme(current);
 };
 
 // keyboard
